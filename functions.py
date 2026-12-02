@@ -1353,8 +1353,96 @@ def text_preprocessing(user_text,text_prep_ops,root_selection,user_language):
             user_text_basic = ' '.join(lemmatizer_words)  
 
     return user_text, user_text_basic                        
+#------------------------------------------------------------------------------------------
+# VADER result plot
+def vader_charts(sa_table: pd.DataFrame) -> None:
+    a2, a3 = st.columns(2)
 
+    # --- COLUMN a2: Boxplot (Pos, Neu, Neg) ---
+    with a2:
+        fig_box = go.Figure()
 
+        metrics = [
+            ("pos", "Positive"),
+            ("neu", "Neutral"),
+            ("neg", "Negative"),
+        ]
+
+        for col, label in metrics:
+            fig_box.add_trace(
+                go.Box(
+                    y=sa_table[col],
+                    name=label,
+                    line=dict(color="indianred", width=1.5),
+                    fillcolor="rgba(205, 92, 92, 0.5)",  # indianred at 0.5 opacity
+                    boxpoints="outliers",
+                    marker=dict(color="indianred", size=4, opacity=0.6),
+                    width=0.45,
+                )
+            )
+
+        fig_box.update_layout(
+            plot_bgcolor="rgba(0, 0, 0, 0)",
+            yaxis=dict(
+                title="Score",
+                title_font_size=14,
+                tickfont_size=14,
+                range=[-0.05, 1.05],
+                showgrid=True,
+                gridcolor="#E6E6E6",
+                zeroline=False,
+            ),
+            xaxis=dict(
+                title="Sentiment Component",
+                title_font_size=14,
+                tickfont_size=14,
+                showgrid=False,
+            ),
+            hoverlabel=dict(bgcolor="white", align="left"),
+            margin=dict(l=20, r=20, t=30, b=20),
+            showlegend=False,
+        )
+
+        st.plotly_chart(fig_box, use_container_width=True)
+
+    # --- COLUMN a3: Relative Frequency Histogram (Compound) ---
+    with a3:
+        fig_hist = go.Figure()
+
+        fig_hist.add_trace(
+            go.Histogram(
+                x=sa_table["compound"],
+                histnorm="probability",  # Computes relative frequency (0 to 1) automatically
+                nbinsx=15,
+                name="Relative frequency",
+                marker_color="indianred",
+                opacity=0.5,
+            )
+        )
+
+        fig_hist.update_layout(
+            plot_bgcolor="rgba(0, 0, 0, 0)",
+            bargap=0.15,
+            yaxis=dict(
+                title="Relative frequency",
+                title_font_size=14,
+                tickfont_size=14,
+                showgrid=True,
+                gridcolor="#E6E6E6",
+                zeroline=False,
+            ),
+            xaxis=dict(
+                title="Compound",
+                title_font_size=14,
+                tickfont_size=14,
+                range=[-1.05, 1.05],
+                showgrid=False,
+            ),
+            hoverlabel=dict(bgcolor="white", align="left"),
+            margin=dict(l=20, r=20, t=30, b=20),
+            showlegend=False,
+        )
+        st.plotly_chart(fig_hist, use_container_width=True)
 #------------------------------------------------------------------------------------------
 # CountVectorizer
 

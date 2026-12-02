@@ -31,12 +31,18 @@ from io import BytesIO
 from sklearn.feature_extraction.text import CountVectorizer
 from difflib import SequenceMatcher
 import nltk
-nltk.download('punkt')
-nltk.download('vader_lexicon')
-nltk.download('wordnet')
+
+@st.cache_resource
+def init_models():
+    nltk.download('punkt')
+    nltk.download('vader_lexicon')
+    nltk.download('wordnet')
+    return SentenceTransformer('all-MiniLM-L12-v2')
+
 from nltk.sentiment.vader import SentimentIntensityAnalyzer
 from sentence_transformers import SentenceTransformer
 from streamlit_js_eval import streamlit_js_eval
+from io import StringIO
 
 
 #----------------------------------------------------------------------------------------------
@@ -72,7 +78,8 @@ def app():
         st.session_state['sentiment']=None
     if 'run_yahoo' not in st.session_state:    
         st.session_state['run_yahoo']=None
- 
+    if 'sentence_no' not in st.session_state:
+        st.session_state['sentence_no'] = None
 
 
     reset_clicked = st.sidebar.button("Reset all your input")
@@ -87,9 +94,11 @@ def app():
         #st.session_state['add_stock_df']=None
         st.session_state['sentiment']=None
         st.session_state['run_yahoo']=None
+        st.session_state['sentence_no'] = None
    
     #------------------------------------------------------------------------------------------
     # SETTINGS
+    HEADERS = {"User-Agent": "Data_Research_Course_App/1.0 "}
 
     settings_expander=st.sidebar.expander('Settings')
     with settings_expander:
@@ -143,13 +152,16 @@ def app():
         st.markdown("")
         st.markdown("")
         st.header('**'+tw_options[tw_classifier]+'**')
-        st.markdown(basic_text)
+        
 
     #------------------------------------------------------------
     # Wiki-based search
     # -----------------------------------------------------------        
     if tw_classifier=='Wikipedia-based Question Answering': 
-        
+        st.warning("""
+        **Disclaimer:** This tool is for educational and demonstration purposes only.  
+        Content is retrieved on-demand from Wikipedia and requests are limited to single, user-initiated queries to respect Wikimedia's infrastructure.
+        """)
         # Clear cache
         st.runtime.legacy_caching.clear_cache()      
         wiki_model=SentenceTransformer('all-MiniLM-L12-v2')
@@ -369,7 +381,12 @@ def app():
     #---------------------------------------------
     #  PLOS ONE paper access and summarization
     #---------------------------------------------  
-    if tw_classifier=='PLOS ONE Paper Summarizer':             
+    if tw_classifier=='PLOS ONE Paper Summarizer': 
+        st.warning(
+    "**Disclaimer:** This tool is for educational and demonstration purposes only. "
+    "AI-generated summaries may contain inaccuracies or omit key context. Always consult "
+    "the original peer-reviewed article on PLOS ONE before citing or relying on its findings."
+)            
         # Clear cache
         st.runtime.legacy_caching.clear_cache() 
         if fc.is_localhost(): 
@@ -457,7 +474,7 @@ def app():
         
        
         #specify data source        
-        word_sl=st.radio('Select data source for text analysis',['text input','PDF or Word document','web page'])  
+        word_sl=st.radio('Select data source for text analysis',['text input','PDF or Word document','web page', 'csv or txt table'])  
 
         if word_sl=='text input':
             user_text=st.text_area('Please enter or copy your text here', value='STATY  \n\n STATY is growing out of the effort to bring more data insights to university education across all disciplines of the natural and social sciences. It is motivated by the belief that fostering data literacy, creativity and critical thinking are more effective towards innovation, than bringing endless units of introduction to programming to students who find learning programming an overwhelming task. By providing easy access to the methods of classical statistics and machine learning, STATY’s approach is to inspire students to explore issues they are studying in the curriculum directly on real data, practice interpreting the results and check the source code to see how it is done or to improve the code. STATY can be used in the process of teaching and learning data science, demonstrations of theoretical concepts across various disciplines, active learning, promotion of teamwork, research and beyond.', height=600 )
@@ -486,7 +503,7 @@ def app():
             st.write("")
 
             if user_path_wp !='':
-                web_page=requests.get(user_path_wp)
+                web_page=requests.get(user_path_wp,headers=HEADERS, timeout=10)
                             
             
                 if web_page.status_code != 200:
@@ -494,16 +511,103 @@ def app():
                     raise Exception('Failed to fetch web page ')
                 else:
                     # Parse the HTML of the selected paper using BeautifulSoup                   
-                    response = requests.get(user_path_wp)
+                    response = requests.get(user_path_wp,headers=HEADERS, timeout=10)
 
                     # Parse the HTML of the webpage
                     soup = BeautifulSoup(response.text, 'html.parser')
                     user_text=soup.text                  
                     run_text_OK = True
+        elif word_sl=="csv or txt table": 
+           
+            # File upload section
+            df_dec = st.sidebar.radio("Get data", ["Use example dataset", "Upload data"])
+            uploaded_data=None
+            df=None
+
+            if df_dec == "Upload data":                
+                separator_expander=st.sidebar.expander('Upload settings')
+                with separator_expander:
+                                
+                    a4,a5=st.columns(2)
+                    with a4:
+                        dec_sep=a4.selectbox("Decimal sep.",['.',','])
+                    with a5:
+                        col_sep=a5.selectbox("Column sep.",[';',  ','  , '|', '\s+', '\t','other'])
+                        if col_sep=='other':
+                            col_sep=st.text_input('Specify your column separator')     
         
+                    a4,a5=st.columns(2)  
+                    with a4:    
+                        thousands_sep=a4.selectbox("Thousands x sep.",[None,'.', ' ','\s+', 'other'])
+                        if thousands_sep=='other':
+                            thousands_sep=st.text_input('Specify your thousands separator')  
+                        
+                    with a5:    
+                        encoding_val=a5.selectbox("Encoding",[None,'utf_8','utf_8_sig','utf_16_le','cp1140','cp1250','cp1251','cp1252','cp1253','cp1254','other'])
+                        if encoding_val=='other':
+                            encoding_val=st.text_input('Specify your encoding')  
+                
+                # Error handling for separator selection:
+                if dec_sep==col_sep: 
+                    st.sidebar.error("Decimal and column separators cannot be identical!") 
+                elif dec_sep==thousands_sep:
+                    st.sidebar.error("Decimal and thousands separators cannot be identical!") 
+                elif  col_sep==thousands_sep:
+                    st.sidebar.error("Column and thousands separators cannot be identical!")    
+                
+                uploaded_data = st.sidebar.file_uploader("Default separators: decimal '.'    |     column  ';'", type=["csv", "txt"])
+                
+                if uploaded_data is not None:
+                    df = pd.read_csv(uploaded_data, decimal=dec_sep, sep = col_sep,thousands=thousands_sep,encoding=encoding_val, engine='python')
+                    df_name=os.path.splitext(uploaded_data.name)[0]
+                    st.sidebar.success('Loading data... done!')
+            if df is None:                      
+                df = pd.read_csv("default data/app_rating.csv", sep = ",",engine='python')
+                df_name="app_rating" 
+               
+
+            # check which cols are text   
+            if df is not None:
+                if st.checkbox("Show raw data ", value = False):      
+                    st.write(df)
+                    n_rows, n_cols = df.shape
+                    st.write(f"Data shape: {n_rows} rows and {n_cols} columns")
+                    
+                
+                              
+                text_columns = df.select_dtypes(include=['object', 'string']).columns.tolist()
+                                                        
+                if text_columns:  # Make sure there are text columns before trying to select
+                    a4,a5=st.columns(2)  
+                    with a4: 
+                        selected_column = st.selectbox("Select a text column:", text_columns) 
+                    user_text = " ".join(df[selected_column].dropna().astype(str)) 
+                    run_text_OK = True        
+                else:
+                    st.error('ERROR: Input another data- no text colums could be found.')  
+            st.sidebar.markdown("")
+                
+             
+
+
+
+
         # text processing
         if run_text_OK == True: 
             st.subheader("**Text processing**")
+            if word_sl!='text input':
+                if st.checkbox("Show raw text", value=False):
+                    user_text = st.text_area(
+                        "Edit extracted text (press Ctrl+Enter or click outside to update analysis):",
+                        value=user_text,
+                        height=300
+                    )
+                    if len(user_text.strip()) == 0:
+                        st.warning("Text is empty. Please enter some text to run the analysis.")
+                        run_text_OK = False
+
+
+
             #detect language           
             user_language=detect(user_text)
            
@@ -588,7 +692,11 @@ def app():
                 st.write(word_sorted)  
             
             sent_analysis= st.checkbox('Perform sentiment analysis', value = False) 
-               
+            if sent_analysis and word_sl !="csv or txt table":
+                n_proxy = len(re.findall(r'[.!?]+(?:\s|$)', user_text))  
+                a4,a5=st.columns(2)
+                with a4:                                  
+                    sentence_no=int(st.number_input('Specify number of sentences for moving average calculation',min_value=0,max_value=max(2,int(n_proxy/2)),step=1,value=2))   
              
             a4,a5=st.columns(2)
             with a4:
@@ -614,7 +722,7 @@ def app():
             if run_text:
                 st.write("")
                 st.write("")
-
+               
                 st.info("Text processing progress")
                 text_bar = st.progress(0.0)
                 progress = 0
@@ -761,6 +869,7 @@ def app():
                     info_line.text("Basic NLP metrics done...")
                                         
                      # Download link
+                    
                     st.write("")  
                     output = BytesIO()
                     excel_file = pd.ExcelWriter(output, engine="xlsxwriter")
@@ -785,8 +894,9 @@ def app():
                 #---------------------------------------------------------------------------------
                 # Sentiment analysis per sentence
                 #---------------------------------------------------------------------------------
+                   
                     sentences = fc.split_sentences(user_text, user_language)
-                    if sent_analysis:
+                    if sent_analysis and word_sl != "csv or txt table":
                         if user_language=="en":
                             sa_table = pd.DataFrame(index = range(0, len(sentences)), columns=["Sentence", "neg","neu","pos","compound"]) 
                             for i in range(0,len(sentences)):    
@@ -801,7 +911,7 @@ def app():
                                 sa_table.loc[i]["compound"]=ss["compound"]
                             
                                 st.session_state['sentiment']=sa_table
-                            
+                                
                         elif user_language=="de": 
 
                             if fc.is_localhost():                       
@@ -817,7 +927,7 @@ def app():
                                     sa_table.loc[i]["neg"]=probs[0][1][1]
                                     sa_table.loc[i]["neu"]=probs[0][2][1]
                                     st.session_state['sentiment']=sa_table
-                if sent_analysis:                               
+                if sent_analysis and word_sl != "csv or txt table":                              
                     if st.session_state['sentiment'] is not None and user_language in ["de", "en"]:
                         sentiment_output = st.expander("Sentiment Analysis", expanded = False)
                         with sentiment_output:
@@ -825,23 +935,101 @@ def app():
                                 st.info("German sentiment analysis can be performed on localhost:8501 due to file size restrictions on the cloud!")        
                             else:
                                 st.subheader('Sentiment Analysis')
+                                # sentiment arc                                
+                                rolling_mean =  sa_table["compound"].rolling(sentence_no, min_periods=1).mean()
+                                fig = go.Figure()
+                                # Add the line plot with the rolling mean
+                                fig.add_trace(go.Scatter(x=rolling_mean.index, y=rolling_mean, mode='lines', name='Sentiment (Moving Average)'))
+                                fig.add_trace(go.Scatter(x=rolling_mean.index, y=[0] * len(rolling_mean.index), mode='lines', line=dict(color='grey', width=0.8), showlegend=False))  # showlegend=False to hide the legend entry for the line.
+                                fig.update_layout(
+                                    xaxis_title='Sentence number',
+                                    yaxis_title='Compound score',
+                                    xaxis=dict(showgrid=False ),
+                                    yaxis=dict(showgrid=False ))
+                                st.plotly_chart(fig, use_container_width=True) 
+                                st.info("Top " + str(min(len(word_sorted),10)) + " Sentiment arc") 
+                            
                                 st.write(sa_table.style.format(precision=user_precision))  
-                                # Download link
-                                st.write("")  
+
+                                
+                                # 1. Excel Download
                                 output = BytesIO()
-                                excel_file = pd.ExcelWriter(output, engine="xlsxwriter")
-                                sa_table.to_excel(excel_file, sheet_name="sentiment",index=True) 
-                                                    
-                                excel_file.close()
-                                excel_file = output.getvalue()
-                                b64 = base64.b64encode(excel_file)
-                                dl_file_name = "SentimentAnalysis.xlsx"
+                                with pd.ExcelWriter(output, engine="xlsxwriter") as excel_file:
+                                    sa_table.to_excel(excel_file, sheet_name="sentiment", index=False)
+
+                                b64_xlsx = base64.b64encode(output.getvalue()).decode()
+                                xlsx_file_name = "SentimentAnalysis.xlsx"
+
+                                # 2. CSV Download
+                                csv_data = sa_table.to_csv(index=False, sep=";").encode("utf-8-sig")
+                                b64_csv = base64.b64encode(csv_data).decode()
+                                csv_file_name = "SentimentAnalysis.csv"
+
                                 st.markdown(
                                     f"""
-                                <a href="data:file/excel_file;base64,{b64.decode()}" id="button_dl" download="{dl_file_name}">Download sentiment results</a>
+                                    <a href="data:application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;base64,{b64_xlsx}" id="button_dl" download="{xlsx_file_name}">Download sentiment results (Excel)</a>
+                                    &nbsp;&nbsp;
+                                    <a href="data:text/csv;base64,{b64_csv}" id="button_dl" download="{csv_file_name}">Download sentiment results (CSV)</a>
+                                    """,
+                                    unsafe_allow_html=True,
+                                )
+                                st.write("")
+
+                                 # chart for vader sentiment
+                                fc.vader_charts(sa_table)  
+
+                if sent_analysis and word_sl == "csv or txt table":
+                    if user_language=="en":
+                        sid = SentimentIntensityAnalyzer()
+                        sa_table = pd.DataFrame(index = range(0, len(df)), columns=["text", "neg","neu","pos","compound"]) 
+                        sa_table["neg"] = df["review_text"].apply(lambda t: sid.polarity_scores(str(t))["neg"])
+                        sa_table["neu"] = df["review_text"].apply(lambda t: sid.polarity_scores(str(t))["neu"])
+                        sa_table["pos"] = df["review_text"].apply(lambda t: sid.polarity_scores(str(t))["pos"])
+                        sa_table["compound"] = df["review_text"].apply(lambda t: sid.polarity_scores(str(t))["compound"])
+                        sa_table["text"] = df["review_text"]
+
+                        st.session_state['sentiment']=sa_table                        
+                       
+                
+                        sentiment_output = st.expander("Sentiment Analysis", expanded = False)
+                        with sentiment_output:                            
+                            st.subheader('Sentiment Analysis')
+                                                            
+                            st.write(sa_table.style.format(precision=user_precision)) 
+
+                            vader_cols = ["pos", "neg", "neu", "compound"]
+                            export_df = pd.concat(
+                                [df.reset_index(drop=True), sa_table[vader_cols].reset_index(drop=True)],
+                                axis=1,
+                            ) 
+                            # 1. Excel Download
+                            output = BytesIO()
+                            with pd.ExcelWriter(output, engine="xlsxwriter") as excel_file:
+                                export_df.to_excel(excel_file, sheet_name="sentiment", index=False)
+
+                            b64_xlsx = base64.b64encode(output.getvalue()).decode()
+                            xlsx_file_name = "SentimentAnalysis.xlsx"
+
+                            # 2. CSV Download
+                            csv_data = export_df.to_csv(index=False, sep=";").encode("utf-8-sig")
+                            b64_csv = base64.b64encode(csv_data).decode()
+                            csv_file_name = "SentimentAnalysis.csv"
+
+                            st.markdown(
+                                f"""
+                                <a href="data:application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;base64,{b64_xlsx}" id="button_dl" download="{xlsx_file_name}">Download sentiment results (Excel)</a>
+                                &nbsp;&nbsp;
+                                <a href="data:text/csv;base64,{b64_csv}" id="button_dl" download="{csv_file_name}">Download sentiment results (CSV)</a>
                                 """,
-                                unsafe_allow_html=True)
-                                st.write("")            
+                                unsafe_allow_html=True,
+                            )
+                            st.write("")
+
+                            # chart for vader sentiment
+                            fc.vader_charts(sa_table)
+
+
+                
                 #---------------------------------------------------------------------------------
                 # Sentences with specific words
                 #---------------------------------------------------------------------------------
@@ -938,38 +1126,51 @@ def app():
     #---------------------------------------------    
     if tw_classifier =='Yfinance Stock Data Explorer':  
 
-        # Clear cache
-        #st.runtime.legacy_caching.clear_cache()
+        st.warning(
+            "**Important Disclaimer: This tool is for educational exploration only!** "
+            " **DO NOT redistribute the data!** "
+            " \n\nThe tool draws on two data sources: "
+            "Wikipedia, for the list of S&P 500 and DAX constituent companies, "
+            "and Yahoo Finance, for the financial data itself, accessed through the Python package yfinance. "
+            " All data requests are strictly on-demand and user-initiated in small batches to respect the infrastructure of these data sources.")
 
-        # download first list of companies in the S&P500 and DAX indices
-        payload=pd.read_html('https://en.wikipedia.org/wiki/List_of_S%26P_500_companies')
-        first_table = payload[0]
-        df = first_table
-        symbols = df['Symbol'].values.tolist()
-        company = df['Security'].values.tolist()
-        sector = df['GICS Sector'].values.tolist()
-        #sectors = set(sectors)
-
-        payload1=pd.read_html('https://en.wikipedia.org/wiki/DAX')
         
-        DAXtable = payload1[4]
-        df=DAXtable
-        DAXsymbols = df['Ticker'].values.tolist()
-        DAXSector = df['Prime Standard Sector'].values.tolist()
-        DAXcompany= df['Company'].values.tolist()
+        @st.cache_data(ttl=60 * 60 * 24, show_spinner="Loading S&P 500 constituents from Wikipedia...")
+        def load_sp500():
+            """Constituent list changes rarely, so this is cached for 24h to avoid
+            re-scraping Wikipedia on every widget interaction."""
+            url = "https://en.wikipedia.org/wiki/List_of_S%26P_500_companies"
+            response = requests.get(url, headers=HEADERS, timeout=10)
+            response.raise_for_status()
+            df = pd.read_html(StringIO(response.text))[0].iloc[:, :3]
+            symbols, names, sectors = df.values.T.tolist()
+            return symbols, names, sectors
 
-        #Merge indices data
-        symbols_all=symbols+DAXsymbols
-        sector_all=sector+DAXSector 
-        company_all=company+DAXcompany
 
+        @st.cache_data(ttl=60 * 60 * 24, show_spinner="Loading DAX constituents from Wikipedia...")
+        def load_dax():
+            url = "https://en.wikipedia.org/wiki/DAX"
+            response = requests.get(url, headers=HEADERS, timeout=10)
+            response.raise_for_status()
+            df = pd.read_html(StringIO(response.text))[4].iloc[:, :4]
+            symbols, logos, names, sectors = df.values.T.tolist()
+            return symbols, names, sectors
+
+
+        
+        #Load indices data
+        sp_symbols, sp_names, sp_sectors = load_sp500()
+        dax_symbols, dax_names, dax_sectors = load_dax()
+
+        symbols_all =  sp_symbols + dax_symbols
+              
+        
         #ticker specification
         st.subheader('Stock data analysis')
         
-        symbols_all=list('-')+symbols_all
+        #symbols_all=list('-')+symbols_all
         sel_stock = st.multiselect("Select up to five ticker symbols", symbols_all,["AAPL","MSFT"],max_selections=5,on_change=in_wid_change)
-        second_stock = st.text_input("You can add here an additional ticker symbol", "TSLA",on_change=in_wid_change)
-
+       
         today = dt.date.today()
         last_year = today - dt.timedelta(days=365)
         
@@ -984,7 +1185,7 @@ def app():
         st.markdown("")
         add_data_show=st.checkbox("Get additional data (cashflow, balance sheet, KPIs etc.)", value = False,on_change=in_wid_change)
         if add_data_show:
-            st.info("Additional data are frequently not available - yfinance is failing to decrypt Yahoo data response.")
+            st.info("Please note that some data may occasionally be unavailable due to limitations with the data source.")
             tb_options=['Balance Sheet', 'Cashflow','Other Financials']
             tkpi_options= ['Profitability', 'Debt Capital', 'Equity Capital','Valuation', 'Capital Procurement','Capital Allocation','Procurement Market']
             tb_output=st.multiselect('Select additional ticker information',tb_options,['Cashflow'],on_change=in_wid_change)
@@ -992,7 +1193,7 @@ def app():
             
         st.markdown("")
         
-        if (len(sel_stock)==0) and (len(second_stock)==0):
+        if (len(sel_stock)==0):
             st.info("Select at least one ticker")
         else: 
             run_yahoo = st.button("Press to start stock data analysis...")
@@ -1000,21 +1201,7 @@ def app():
                 st.session_state['run_yahoo']=run_yahoo
                 
 
-        #-----------------------------------
-        #check if the ticker exists 
-        #-----------------------------------                
-        if len(second_stock)>0:
-            stock_data2 = yf.Ticker(second_stock)  
-            
-            if len(stock_data2.info)<=1:
-                err_msg="Error: Ticker symbol '" + second_stock +  "' may not exist. Double-check that you've entered the ticker symbol accurately"
-                second_stock="-"                                               
-                st.error(err_msg)
-            else:
-                sel_stock.append(second_stock)
-                   
-        else:                                     
-            second_stock="-"      
+         
        #------------------------------------------------------------------
        # Output
        #---------------------------------------------------------------                  
@@ -1026,8 +1213,8 @@ def app():
                 
                 for stocks in sel_stock:                        
                     stock_data = yf.Ticker(stocks)
-                    stock_df = stock_data.history(period='1d', start=start_date, end=end_date)
-                                        
+                    stock_df = stock_data.history(interval='1d', start=start_date, end=end_date)
+                                      
                     #print stock values
                     if st.checkbox("Show stock data for " + stocks, value = False): 
                         st.write(stock_df)               
@@ -1043,7 +1230,7 @@ def app():
                     stock_data = yf.Ticker(stocks)
                     
                     #daily data
-                    stock_df = stock_data.history(period='1d', start=start_date, end=end_date)
+                    stock_df = stock_data.history(interval='1d', start=start_date, end=end_date)
                     c1_data=stock_df[[stock_para]]
                     c1_data.rename(columns={c1_data.columns[0]: stocks}, inplace = True)
                     
