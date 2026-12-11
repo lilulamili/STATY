@@ -31,6 +31,10 @@ from io import BytesIO
 from sklearn.feature_extraction.text import CountVectorizer
 from difflib import SequenceMatcher
 import nltk
+from nltk.sentiment.vader import SentimentIntensityAnalyzer
+from sentence_transformers import SentenceTransformer
+from streamlit_js_eval import streamlit_js_eval
+from io import StringIO
 
 @st.cache_resource
 def init_models():
@@ -39,10 +43,7 @@ def init_models():
     nltk.download('wordnet')
     return SentenceTransformer('all-MiniLM-L12-v2')
 
-from nltk.sentiment.vader import SentimentIntensityAnalyzer
-from sentence_transformers import SentenceTransformer
-from streamlit_js_eval import streamlit_js_eval
-from io import StringIO
+
 
 
 #----------------------------------------------------------------------------------------------
