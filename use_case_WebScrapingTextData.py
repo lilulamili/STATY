@@ -49,7 +49,7 @@ def init_models():
 #----------------------------------------------------------------------------------------------
 
 def app():
-
+    init_models()
     # Clear cache
     #st.runtime.legacy_caching.clear_cache()
 
@@ -900,8 +900,8 @@ def app():
                     if sent_analysis and word_sl != "csv or txt table":
                         if user_language=="en":
                             sa_table = pd.DataFrame(index = range(0, len(sentences)), columns=["Sentence", "neg","neu","pos","compound"]) 
-                            for i in range(0,len(sentences)):    
-                                sid = SentimentIntensityAnalyzer()
+                            sid = SentimentIntensityAnalyzer()
+                            for i in range(0,len(sentences)):   
                                 sentence=sentences[i]                      
                                 ss = sid.polarity_scores(sentence)                       
                                 sa_table.loc[i]["Sentence"]=sentence
