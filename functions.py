@@ -3826,98 +3826,204 @@ def learning_hints(name):
     #-----------------------------------------------------
     # Time series
     #-----------------------------------------------------
-    # Time Series Pattern
+    # Time series patterns
     if name == "ts_time_series_pattern":
         # All options
         learning_hint_options = [
-        "Is the time-series stationary?", 
-        "What is autocorrelation?",
-        "What is partial autocorrelation?",
-        "What does the ACF plot tells you?",
-        "What does the PACF plot tells you?",
-        "What is Augmented Dickey Fuller test?",
-        "Interpret the p-value of the Augmented Dickey Fuller test"
+        "Is there a trend in the time series - is it linear?",
+        "Can you see a seasonal pattern? How long is one cycle?",
+        "Do the fluctuations grow with the level of the series? What could a log transformation change?",
+        "Are there outliers, gaps or structural breaks in the data?",
+        "What do the ACF and PACF tell you about the series?",
+        "Do the ADF and KPSS tests agree? Compare their null hypotheses."
         ]
         # Randomly select an option
         random_hint = randint(0, len(learning_hint_options)-1)
         learning_hint = learning_hint_options[random_hint]
 
-    # Time series n-order differences    
+    # Differencing
     if name == "ts_n_order_differences":
         # All options
         learning_hint_options = [
-        "What does it mean-the 2.-order difference?",
-        "For which differences order the time series gets stationary?",
-        "Is the time-series stationary?", 
-        "What is autocorrelation?",
-        "What is partial autocorrelation?",
-        "What does the ACF plot tells you?",
-        "What does the PACF plot tells you?",
-        "What is Augmented Dickey Fuller test?",
-        "Interpret the p-value of the Augmented Dickey Fuller test"
+        "What is the lowest differencing order that gives a stationary series?",
+        "How do the ACF and PACF change after differencing?",
+        "Compare the ADF and KPSS results before and after differencing.",
+        "What are the signs of over-differencing?",
+        "How would you interpret the first differences of your series?"
         ]
         # Randomly select an option
         random_hint = randint(0, len(learning_hint_options)-1)
         learning_hint = learning_hint_options[random_hint]
 
-    # Time series detrending    
+    # Detrending
     if name == "ts_detrending_hints":
         # All options
         learning_hint_options = [
-        "Is the detrended time-series stationary?", 
-        "Is there a trend in the data?",
-        "Interpret the p-value of the Augmented Dickey Fuller test"
+        "Does the estimated trend describe the long-term movement well?",
+        "What remains in the series after removing the trend?",
+        "Is the detrended series stationary?",
+        "What is the difference between a deterministic and a stochastic trend?",
+        "When would you prefer differencing to detrending?"
         ]
         # Randomly select an option
         random_hint = randint(0, len(learning_hint_options)-1)
         learning_hint = learning_hint_options[random_hint]
 
-    # Time series seasonal adjustment  
+    # Seasonal adjustment
     if name == "ts_seasonal_hints":
         # All options
         learning_hint_options = [
-        "Is seasonally adjusted time-series stationary?", 
-        "Is there a seasonal component in the data?",
-        "Interpret the p-value of the Augmented Dickey Fuller test"
+        "In which periods are the values typically above or below average?",
+        "Is the seasonal pattern stable over time?",
+        "Is an additive or a multiplicative seasonal pattern more plausible?",
+        "Is there still a seasonal pattern in the ACF after the adjustment?",
+        "Why can seasonally adjusted data be easier to interpret?"
         ]
         # Randomly select an option
         random_hint = randint(0, len(learning_hint_options)-1)
         learning_hint = learning_hint_options[random_hint]
 
-    # Time series detrending & seasonal adjustment  
+    # Detrending and seasonal adjustment
     if name == "ts_detrend_seasonal_hints":
         # All options
         learning_hint_options = [
-        "Is detrended and seasonally adjusted time-series stationary?", 
-        "Interpret the p-value of the Augmented Dickey Fuller test"
-        ]
-        # Randomly select an option
-        random_hint = randint(0, len(learning_hint_options)-1)
-        learning_hint = learning_hint_options[random_hint]
-    
-    # Time series models  
-    if name == "ts_models_hints":
-        # All options
-        learning_hint_options = [
-        "What is the difference between AR and MA models?", 
-        "What is ARMA and how to find the model paramaters?",
-        "What is the difference between seasonal and non-seasonal ARMA models?",
-        "How can ACF and PACF help you to get the right model parameters?"
+        "How much of the variation is explained by trend and seasonality?",
+        "Does the remaining component look like random noise?",
+        "Is the remaining series stationary?",
+        "Are there unusual observations in the remaining component?",
+        "Which information do you lose by modelling only the remaining component?"
         ]
         # Randomly select an option
         random_hint = randint(0, len(learning_hint_options)-1)
         learning_hint = learning_hint_options[random_hint]
 
-    # Time series results  
+    # Model specification
+    if name == "ts_models_hints":
+        # All options
+        learning_hint_options = [
+        "Which models are suitable for a series with trend and seasonality?",
+        "What is the difference between AR, MA, ARMA and ARIMA models?",
+        "What do the orders (p,d,q) and (P,D,Q) stand for?",
+        "Why should you compare your model with a naive benchmark?",
+        "What can the ACF and PACF suggest about the model orders?",
+        "Is a more complex model always a better model?"
+        ]
+        # Randomly select an option
+        random_hint = randint(0, len(learning_hint_options)-1)
+        learning_hint = learning_hint_options[random_hint]
+
+    # Regressors
+    if name == "ts_regressors_hints":
+        # All options
+        learning_hint_options = [
+        "Why could this regressor explain your time series?",
+        "Will you know the future values of the regressors when forecasting?",
+        "Could two trending series be related only by chance (spurious regression)?",
+        "Is the effect of a regressor immediate or delayed?",
+        "Are some regressors strongly correlated with each other?"
+        ]
+        # Randomly select an option
+        random_hint = randint(0, len(learning_hint_options)-1)
+        learning_hint = learning_hint_options[random_hint]
+
+    # Seasonal cycle
+    if name == "ts_cycle_hints":
+        # All options
+        learning_hint_options = [
+        "How many observations make up one season in your data?",
+        "At which lags does the ACF show regular peaks?",
+        "Could there be more than one seasonal cycle?",
+        "How many full seasons do you have - is that enough?",
+        "How would a wrong seasonal cycle affect the benchmark and the model?"
+        ]
+        # Randomly select an option
+        random_hint = randint(0, len(learning_hint_options)-1)
+        learning_hint = learning_hint_options[random_hint]
+
+    # Time series results
     if name == "ts_model_results_hints":
         # All options
         learning_hint_options = [
-        "How good is your model - what statistics you should look at?", 
+        "How good is your model - which statistics should you look at?",
         "Are the residuals normally distributed?",
-        "Is there a heteroscedasticity in your data?",
-        "What model coefficients are significance at the level of 5%?",
-        "What are AIC, BIC and HQIC and why are these important?",
-        "Interpret the one-step ahead predictions"
+        "Is there heteroscedasticity in the residuals?",
+        "Which coefficients are significant at the 5% level?",
+        "What are AIC, BIC and HQIC and why are they important?",
+        "Interpret the one-step-ahead predictions.",
+        "Does your model beat the naive benchmark?"
+        ]
+        # Randomly select an option
+        random_hint = randint(0, len(learning_hint_options)-1)
+        learning_hint = learning_hint_options[random_hint]
+
+    # Coefficients
+    if name == "ts_coef_hints":
+        # All options
+        learning_hint_options = [
+        "Which coefficients are significant at the 5% level?",
+        "How do you interpret the confidence intervals of the coefficients?",
+        "What do very large standard errors indicate?",
+        "Is an AR or MA root close to the unit circle? What would that mean?",
+        "Could a simpler model do the same job?",
+        "What does sigma2 measure?"
+        ]
+        # Randomly select an option
+        random_hint = randint(0, len(learning_hint_options)-1)
+        learning_hint = learning_hint_options[random_hint]
+
+    # Residual tests
+    if name == "ts_tests_hints":
+        # All options
+        learning_hint_options = [
+        "What is the null hypothesis of the Ljung-Box test, and do you reject it?",
+        "What does remaining autocorrelation tell you about your model?",
+        "Are the residuals normally distributed? Why does it matter for the prediction intervals?",
+        "What does the ARCH-LM test say about the residual variance?",
+        "Which change to the model or data could improve the test results?"
+        ]
+        # Randomly select an option
+        random_hint = randint(0, len(learning_hint_options)-1)
+        learning_hint = learning_hint_options[random_hint]
+
+    # Residual diagnostics
+    if name == "ts_resid_hints":
+        # All options
+        learning_hint_options = [
+        "Do the residuals look like white noise?",
+        "Are there significant spikes in the residual ACF - at which lags?",
+        "Does the spread of the residuals change over time?",
+        "What do the histogram and the QQ-plot say about normality?",
+        "Can you explain the largest residuals?"
+        ]
+        # Randomly select an option
+        random_hint = randint(0, len(learning_hint_options)-1)
+        learning_hint = learning_hint_options[random_hint]
+
+    # Validation
+    if name == "ts_val_hints":
+        # All options
+        learning_hint_options = [
+        "Which model predicts the test data best - is it also the one with the lowest AIC?",
+        "What do RMSE, MAE, MAPE and MASE measure?",
+        "What does a MASE above or below 1 mean?",
+        "Why do multi-step and one-step-ahead errors differ?",
+        "Is there a sign of overfitting?",
+        "Would your conclusion change with a different number of test steps?"
+        ]
+        # Randomly select an option
+        random_hint = randint(0, len(learning_hint_options)-1)
+        learning_hint = learning_hint_options[random_hint]
+
+    # Forecast
+    if name == "ts_fc_hints":
+        # All options
+        learning_hint_options = [
+        "Does the forecast continue the trend and seasonality of the data?",
+        "How does the prediction interval change with the forecast horizon, and why?",
+        "How much would you trust the forecast 12 steps ahead?",
+        "Why are the coefficients re-estimated on all observations before forecasting?",
+        "Which events could make the forecast fail?",
+        "How different are the forecasts of your models?"
         ]
         # Randomly select an option
         random_hint = randint(0, len(learning_hint_options)-1)

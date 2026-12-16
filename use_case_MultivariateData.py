@@ -70,6 +70,8 @@ def app():
         st.session_state['model_tuning_results'] = None
     if 'model_val_results' not in st.session_state:
         st.session_state['model_val_results'] = None
+    if 'clustering_results' not in st.session_state:
+        st.session_state['clustering_results'] = None
     if 'model_full_results' not in st.session_state:
         st.session_state['model_full_results'] = None
     if 'full_model_ann_sk' not in st.session_state:
@@ -88,6 +90,7 @@ def app():
         st.session_state['ann_finalPara'] = None
         st.session_state['ann_tuning_results'] = None
         st.session_state['model_val_results'] = None
+        st.session_state['clustering_results'] = None
         st.runtime.legacy_caching.clear_cache()
     st.sidebar.markdown("")
     
@@ -98,9 +101,10 @@ def app():
         st.session_state['ann_finalPara'] = None
         st.session_state['ann_tuning_results'] = None
         st.session_state['model_val_results'] = None
+        st.session_state['clustering_results'] = None
 
     # Analysis type
-    analysis_type = st.selectbox("What kind of analysis would you like to conduct?", ["Regression", "Multi-class classification", "Data decomposition"], on_change=in_wid_change)
+    analysis_type = st.selectbox("What kind of analysis would you like to conduct?", ["Regression", "Multi-class classification", "Data decomposition", "Clustering"], on_change=in_wid_change)
 
     st.header("**Multivariate data**")
 
@@ -110,6 +114,8 @@ def app():
         st.markdown("Get your data ready for powerfull multi-class classification methods! Let STATY do data cleaning, variable transformations, visualizations and deliver you the stats you need. Specify your data processing preferences and start exploring your data stories right below... ")
     if analysis_type == "Data decomposition":
         st.markdown("Decompose your data with Principal Component Analysis or Factor Analysis! Let STATY do data cleaning, variable transformations, visualizations and deliver you the stats you need. Specify your data processing preferences and start exploring your data stories right below... ")
+    if analysis_type == "Clustering":
+        st.markdown("Identify groups and patterns in your data using K-means, hierarchical clustering and DBSCAN. Compare clustering solutions, assess their quality and explore the resulting clusters with interactive visualisations.")
 
     #------------------------------------------------------------------------------------------
 
@@ -155,7 +161,7 @@ def app():
         elif  col_sep==thousands_sep:
             st.sidebar.error("Column and thousands separators cannot be identical!")    
         
-        uploaded_data = st.sidebar.file_uploader("Default separators: decimal '.'    |     column  ';'", type=["csv", "txt"])
+        uploaded_data = st.sidebar.file_uploader("Default separators: decimal '.'    |     column  ';'", type=["csv", "txt"], on_change=in_wid_change)
         
         if uploaded_data is not None:
             df = pd.read_csv(uploaded_data, decimal=dec_sep, sep = col_sep,thousands=thousands_sep,encoding=encoding_val, engine='python')
@@ -165,14 +171,14 @@ def app():
             if analysis_type == "Regression" or analysis_type == "Data decomposition":
                 df = pd.read_csv("default data/WHR_2021.csv", sep = ";|,|\t",engine='python')
                 df_name="WHR_2021" 
-            if analysis_type == "Multi-class classification":
+            if analysis_type == "Multi-class classification" or analysis_type == "Clustering":
                 df = pd.read_csv("default data/iris.csv", sep = ";|,|\t",engine='python')
                 df_name="iris" 
     else:
         if analysis_type == "Regression" or analysis_type == "Data decomposition":
             df = pd.read_csv("default data/WHR_2021.csv", sep = ";|,|\t",engine='python') 
             df_name="WHR_2021" 
-        if analysis_type == "Multi-class classification":
+        if analysis_type == "Multi-class classification" or analysis_type == "Clustering":
             df = pd.read_csv("default data/iris.csv", sep = ";|,|\t",engine='python')
             df_name="iris" 
     st.sidebar.markdown("")
@@ -239,7 +245,7 @@ def app():
 
             # Default data description:
             if uploaded_data == None:
-                if analysis_type == "Regression" or analysis_type == "Data decomposition":
+                if analysis_type == "Regression" or analysis_type == "Data decomposition" :
                     if st.checkbox("Show data description", value = False):          
                         st.markdown("**Data source:**")
                         st.markdown("The data come from the Gallup World Poll surveys from 2018 to 2020. For more details see the [World Happiness Report 2021](https://worldhappiness.report/).")
@@ -292,7 +298,7 @@ def app():
                         col2.write("the  average  of  three  negative  affect  measures  (worry, sadness and anger)")
 
                         st.markdown("")
-                if analysis_type == "Multi-class classification":
+                if analysis_type == "Multi-class classification" or analysis_type == "Clustering":
                     if st.checkbox("Show data description", value = False):          
                         st.markdown("**Data source:**")
                         st.markdown("The data come from Fisher's Iris data set. See [here] (https://archive.ics.uci.edu/ml/datasets/iris) for more information.")
@@ -411,7 +417,10 @@ def app():
                                 y = alt.Y(yy, scale = alt.Scale(zero = False), axis = alt.Axis(titleFontSize = 12, labelFontSize = 11)),
                                 tooltip = [yy, var_sel, "Index"]
                             )
-                            st.altair_chart(fig + fig.transform_loess(var_sel, yy).mark_line(size = 2, color = "darkred"), use_container_width=True)
+                            if analysis_type == "Regression":
+                                st.altair_chart(fig + fig.transform_loess(var_sel, yy).mark_line(size = 2, color = "darkred"), use_container_width=True)
+                            else:
+                                st.altair_chart(fig, use_container_width=True)
                             if sett_hints:
                                 st.info(str(fc.learning_hints("dv_scatterplot")))
                         else: st.error("ERROR: Please select a numeric variable for the y-axis!")   
@@ -1245,7 +1254,7 @@ def app():
                                     <a href="data:file/excel_file;base64,{b64.decode()}" id="button_dl" download="{dl_file_name}">Download modelling data</a>
                                     """,
                                     unsafe_allow_html=True)
-                                st.write("")
+                                #st.write("")
 
                                 # Show prediction data
                                 if do_modprednew == "Yes":
@@ -6293,4 +6302,289 @@ def app():
                     unsafe_allow_html=True)
                     st.write("")
 
-#--------------------------------------------------------------------------------------
+
+    #--------------------------------------------------------------------------------------
+    # CLUSTERING
+
+    if analysis_type == "Clustering":
+        st.write("")
+        st.write("")
+        clustering_container = st.container()
+        with clustering_container:
+            st.header("**Clustering**")
+            st.markdown(
+                "Explore naturally occurring groups in your observations. STATY can run "
+                "K-means, hierarchical clustering and DBSCAN, compare their results and "
+                "provide validation statistics and interactive visualisations."
+            )
+ 
+            cluster_settings = st.expander("Specify clustering settings", expanded=True)
+            with cluster_settings:
+                numeric_options = list(df.select_dtypes(include=["number"]).columns)
+                if len(numeric_options) < 2:
+                    st.error("ERROR: Clustering requires at least two numeric variables!")
+                    return
+ 
+                st.markdown("**Variable selection**")
+                cluster_variables = st.multiselect(
+                    "Select variables for clustering",
+                    numeric_options,
+                    default=numeric_options,
+                    key="clustering_variables",
+                    on_change=in_wid_change,
+                )
+                st.info("Clustering relies heavily on distance math. " \
+                "All columns are therefore automatically rescaled so they have a mean of 0 and " \
+                "a standard deviation of 1. " \
+                "This prevents features with large numbers (like income) from overpowering features with small numbers (like age).")
+                cluster_col1, cluster_col2 = st.columns(2)
+                with cluster_col1:
+                    cluster_validation = st.selectbox(
+                        "Validate clustering results?", ["Yes", "No"],
+                        key="clustering_validation", on_change=in_wid_change,
+                    )
+                with cluster_col2:
+                    cluster_automatic = st.selectbox(
+                        "Automatic parameterisation?", ["Yes", "No"],
+                        key="clustering_automatic", on_change=in_wid_change,
+                    )
+ 
+                st.markdown("**Methods**")
+                cluster_methods = st.multiselect(
+                    "Select clustering methods",
+                    list(ml.METHOD_NAMES),
+                    default=list(ml.METHOD_NAMES),
+                    key="clustering_methods",
+                    on_change=in_wid_change,
+                )
+ 
+                cluster_parameters = {}
+                if cluster_automatic == "No":
+                    st.markdown("**Manual parameter settings**")
+                    n_obs = max(int(df.shape[0]), 3)
+                    
+                    
+                    if  "K-means" in cluster_methods:
+                        st.markdown(
+                        "**K-means**",
+                        help=(
+                            "Runs the algorithm **20 times** (`n_init=20`) with different random starting centroids and keeps the run with the lowest inertia "
+                            "(within-cluster sum of squared distances to cluster centroids).\n\n"
+                            "In **automatic mode**, it searches `k` = 2 to 10 (`max_clusters=10`) to maximize the Silhouette score. "
+                            "Each run repeats up to **300 iterations** (`max_iter=300`), stopping early once centroid movement drops below `tol=0.0001`."
+                        ),
+                    )
+                        k_col1, k_col2 = st.columns(2)
+                        with k_col1:                             
+                            cluster_parameters["kmeans_n_clusters"] = st.number_input(
+                                "K-means: number of clusters", min_value=2,
+                                max_value=max(2, n_obs - 1), value=min(3, max(2, n_obs - 1)),
+                                step=1, key="cluster_kmeans_k",)
+                    if "Hierarchical clustering" in cluster_methods:
+                        st.markdown(
+                        "**Hierarchical clustering**",
+                        help=(
+                            "Builds a nested hierarchy of clusters by repeatedly merging the closest pairs of observations or groups.\n\n"
+                            "In **automatic mode**, it tests all combinations of cluster counts (`k` = 2 to 10) and **4 linkage rules** to maximize the Silhouette score:\n"
+                            "- **Ward**: minimizes within-cluster variance (compact, spherical clusters).\n"
+                            "- **Complete**: uses the maximum distance between points in two clusters.\n"
+                            "- **Average**: uses the average distance between all pairs across two clusters.\n"
+                            "- **Single**: uses the minimum distance between the closest points (can form long chains)."
+                        ),
+                    )
+                        k_col1, k_col2 = st.columns(2)
+                        with k_col1:      
+                            cluster_parameters["hierarchical_n_clusters"] = st.number_input(
+                            "Hierarchical: number of clusters", min_value=2,
+                            max_value=max(2, n_obs - 1), value=min(3, max(2, n_obs - 1)),
+                            step=1, key="cluster_hierarchical_k",)
+                        with k_col2:  
+                            cluster_parameters["hierarchical_linkage"] = st.selectbox(
+                             "Hierarchical: linkage method", ["single", "average",  "complete","ward" ],
+                             key="cluster_hierarchical_linkage", )
+                    if "DBSCAN" in cluster_methods: 
+                        st.markdown(
+                        "**DBSCAN**",
+                        help=(
+                            "Groups closely packed points into clusters of arbitrary shape using two settings: **`eps`** (maximum neighborhood radius) and "
+                            "**`min_samples`** (minimum points required within `eps` to form a dense cluster core). Isolated points that fall outside dense regions are labeled as noise (`-1`).\n\n"
+                            "In **automatic mode**, it tests `min_samples` candidates (starting at **3** up to approx. **12**) and `eps` radii "
+                            "sampled across multiple **quantiles (0.50 to 0.995)** of k-nearest neighbor distances, maximizing a **penalized Silhouette score** "
+                            "(penalizing excessive noise, fragmentation, and micro-clusters)."
+                        ),
+                    )
+ 
+                        k_col1, k_col2 = st.columns(2)
+                        with k_col1:   
+                            cluster_parameters["dbscan_eps"] = st.number_input(
+                                                        "DBSCAN: eps", min_value=0.0001, value=0.5,
+                                                        step=0.1, format="%.4f", key="cluster_dbscan_eps",) 
+                        with k_col2:                            
+                            cluster_parameters["dbscan_min_samples"] = st.number_input(
+                            "DBSCAN: min_samples", min_value=2,
+                            max_value=max(2, n_obs - 1), value=min(5, max(2, n_obs - 1)),
+                            step=1, key="cluster_dbscan_min_samples",)
+ 
+                st.write("")
+                if st.checkbox("Show data selected for clustering", key="show_clustering_data"):
+                    if cluster_variables:
+                        st.write(df[cluster_variables])
+                        st.write("Data shape: ", df[cluster_variables].shape[0], " rows and ", len(cluster_variables), " columns")
+ 
+                st.write("")
+                run_clustering = st.button("Run clustering", key="run_clustering")
+ 
+            if run_clustering:
+                if len(cluster_variables) < 2:
+                    st.error("Please select at least two numeric variables.")
+                elif not cluster_methods:
+                    st.error("Please select at least one clustering method.")
+                else:
+                    try:
+                        with st.spinner("Running clustering algorithms and evaluating candidate solutions..."):
+                            clustering_results = ml.run_clustering(
+                                data=df[cluster_variables],
+                                methods=cluster_methods,
+                                validation=(cluster_validation == "Yes"),
+                                automatic=(cluster_automatic == "Yes"),
+                                parameters=cluster_parameters,
+                            )
+                        st.session_state["clustering_results"] = clustering_results
+                    except Exception as error:
+                        st.session_state["clustering_results"] = None
+                        st.error("Clustering could not be completed: " + str(error))
+ 
+            clustering_results = st.session_state.get("clustering_results")
+            if clustering_results is not None:
+                st.write("")
+                st.header("**Clustering outputs**")
+ 
+                # Warn if observations with missing values were excluded from clustering.
+                n_removed = clustering_results.get("n_removed_rows", 0)
+                if n_removed > 0:
+                    st.warning(
+                        f"{n_removed} of {clustering_results['n_input_rows']} observations contain "
+                        "missing or infinite values in the selected variables and were removed before clustering."
+                    )
+ 
+                # Use the settings that were actually used for the run (not the current widget values).
+                validation_used = clustering_results.get("validation", True)
+ 
+                with st.expander("Results summary", expanded=False):
+                    st.markdown("**Algorithm comparison**")
+                    st.dataframe(
+                        clustering_results["comparison"].style.format(precision=user_precision),
+                        use_container_width=True,
+                    )
+ 
+                    # DBSCAN: share of observations assigned to a cluster.
+                    if "DBSCAN" in clustering_results["results"]:
+                        dbscan_labels = clustering_results["results"]["DBSCAN"]["labels"]
+                        n_total = len(dbscan_labels)
+                        n_noise = int((dbscan_labels == -1).sum())
+                        dbscan_info = (
+                            f"**DBSCAN** assigned **{(n_total - n_noise) / n_total:.1%}** of the observations "
+                            f"({n_total - n_noise} of {n_total}) to a cluster; "
+                            f"{n_noise} ({n_noise / n_total:.1%}) were classified as noise. "
+                        )
+                        if validation_used:
+                            dbscan_info += (
+                                "DBSCAN's validation metrics are calculated on the assigned observations only, "
+                                "whereas K-means and hierarchical clustering are evaluated on all observations. "
+                                "The metrics are therefore not directly comparable."
+                            )
+                        st.info(dbscan_info)
+ 
+                    if validation_used:
+                        st.info(
+                            "Higher Silhouette values (up to +1) generally indicate better-separated clusters. "
+                            "A high Calinski–Harabasz score means clusters are dense and well-separated from each other. "
+                            "Lower Davies–Bouldin values (closer to 0) indicate tighter, more distinct clusters with less overlap."
+                        )
+ 
+                    # Individual algorithm results, including parameter-search diagnostics.
+                    for method_name, method_result in clustering_results["results"].items():
+                        st.write(f"**{method_name}   results**")
+                        st.write("")
+                        st.write(f"**Number of clusters:** {method_result['n_clusters']}")
+ 
+                        formatted_params = "; ".join(
+                            f"{k}={v:.{user_precision}f}" if isinstance(v, float) else f'{k}="{v}"' if isinstance(v, str) else f"{k}= {v}"
+                            for k, v in method_result["parameters"].items()
+                        )
+                        st.write(f"**Selected parameters**: {formatted_params}")
+ 
+                        if method_name == "DBSCAN":
+                            st.write(f"**Proportion of observations classified as noise**: {method_result['noise_proportion']:.{user_precision}f}")
+ 
+                        if validation_used:
+                            st.write("Validation metrics:")
+                            metrics_table = pd.DataFrame.from_dict(
+                                method_result["metrics"], orient="index", columns=["Value"]
+                            )
+                            st.table(metrics_table.style.format(precision=user_precision))
+                        if not method_result["tuning"].empty:
+                            st.write("Automatic parameter search:")
+                            st.dataframe(
+                                method_result["tuning"].style.format(precision=user_precision),
+                                use_container_width=True,
+                            )
+                            if method_name == "DBSCAN":
+                                st.info(
+                                    "**Eligible**: Indicates whether a candidate solution meets all validity rules to be considered for selection—"
+                                    "at least **2 clusters** formed, **≤ 50% noise** (`max_noise`), at least **2 assigned points**, and a valid **Silhouette score**."
+                                )
+                        if method_name == "Hierarchical clustering":
+                            dendrogram_fig = ml.make_dendrogram_figure(
+                                clustering_results["scaled_data"],
+                                n_clusters=method_result["n_clusters"],
+                                method=method_result["parameters"].get("linkage", "ward"),
+                                labels=method_result["labels"],
+                            )
+                            if dendrogram_fig is not None:
+                                st.write("Dendrogram:")
+                                st.plotly_chart(dendrogram_fig, use_container_width=True)
+ 
+                with st.expander("Graphical output", expanded=False):
+                    if clustering_results["data_used"].shape[1] > ml.PAIRPLOT_MAX_FEATURES:
+                        st.caption(
+                            f"The pairwise variable plots show the first {ml.PAIRPLOT_MAX_FEATURES} selected variables only."
+                        )
+                    for figure_name, figure in clustering_results["figures"].items():
+                        st.plotly_chart(figure, use_container_width=True)
+ 
+                with st.expander("Cluster assignments", expanded=False):
+                    st.dataframe(pd.concat([clustering_results["assignments"], clustering_results["data_used"]],
+                        axis=1, ), use_container_width=True)
+                    st.write(
+                        "Data used:", clustering_results["data_used"].shape[0],
+                        "observations and", clustering_results["data_used"].shape[1], "variables."
+                    )
+                with st.expander("Feature means per cluster", expanded=False):
+                                    for method_name, profile in clustering_results["profiles"].items(): 
+                                        st.write(f"**{method_name}**")                   
+                                        st.dataframe(profile.style.format(precision=user_precision), use_container_width=True)
+                
+                # Download all numeric results in one workbook, using short Excel sheet names.
+                output = BytesIO()
+                with pd.ExcelWriter(output, engine="xlsxwriter") as excel_file:
+                    clustering_results["comparison"].to_excel(excel_file, sheet_name="comparison")
+                    clustering_results["assignments"].to_excel(excel_file, sheet_name="assignments", index=False)
+                    clustering_results["data_used"].to_excel(excel_file, sheet_name="data_used")
+                    for method_name, profile in clustering_results["profiles"].items():
+                        safe_name = method_name.replace(" ", "_").replace("-", "")[:20]
+                        profile.to_excel(excel_file, sheet_name=(safe_name + "_profile")[:31])
+                    for method_name, method_result in clustering_results["results"].items():
+                        if not method_result["tuning"].empty:
+                            safe_name = method_name.replace(" ", "_").replace("-", "")[:18]
+                            method_result["tuning"].to_excel(
+                                excel_file, sheet_name=(safe_name + "_search")[:31], index=False
+                            )
+                excel_bytes = output.getvalue()
+                b64 = base64.b64encode(excel_bytes)
+                download_name = "Clustering output__" + str(df_name) + ".xlsx"
+                st.markdown(
+                    f'<a href="data:file/excel_file;base64,{b64.decode()}" id="button_dl" download="{download_name}">Download clustering output</a>',
+                    unsafe_allow_html=True,
+                )
+                st.write("")
