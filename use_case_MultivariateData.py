@@ -828,22 +828,22 @@ def app():
                                 # Depending on algorithm selection different hyperparameter settings are shown
                                 if any(a for a in sb_ML_alg if a == "Random Forest") or any(a for a in sb_ML_alg if a == "Boosted Regression Trees") or any(a for a in sb_ML_alg if a == "Artificial Neural Networks"):
                                     # General settings
-                                    st.markdown("**Hyperparameter-tuning settings**")
-                                    do_hypTune = st.selectbox("Use hyperparameter-tuning", ["No", "Yes"], on_change=in_wid_change)
+                                    st.markdown("**Hyperparameter tuning settings**")
+                                    do_hypTune = st.selectbox("Use hyperparameter tuning", ["No", "Yes"], on_change=in_wid_change)
                                 
                                     # Save hyperparameter values for all algorithms
                                     hyPara_values = {}
                                     
-                                    # No hyperparameter-tuning
+                                    # No hyperparameter tuning
                                     if do_hypTune == "No":
                                         do_hypTune_no = "Default hyperparameter values are used!"
 
-                                    # Hyperparameter-tuning 
+                                    # Hyperparameter tuning 
                                     elif do_hypTune == "Yes":
-                                        st.warning("WARNING: Hyperparameter-tuning can take a lot of time! For tips, please [contact us](mailto:staty@quant-works.de?subject=Staty-App).")
+                                        st.warning("WARNING: Hyperparameter tuning can take a lot of time! For tips, please [contact us](mailto:staty@quant-works.de?subject=Staty-App).")
                                         
                                         # Further general settings
-                                        hypTune_method = st.selectbox("Hyperparameter-search method", ["random grid-search", "grid-search", "Bayes optimization", "sequential model-based optimization"], on_change=in_wid_change)
+                                        hypTune_method = st.selectbox("Hyperparameter search method", ["random grid-search", "grid-search", "Bayes optimization", "sequential model-based optimization"], on_change=in_wid_change)
                                         col1, col2 = st.columns(2)
                                         with col1:
                                             hypTune_nCV = st.slider("Select number for n-fold cross-validation", 2, 10, 5, on_change=in_wid_change)
@@ -1364,7 +1364,7 @@ def app():
 
                                     # Hyperparameter settings summary
                                     if any(a for a in sb_ML_alg if a == "Artificial Neural Networks" or a == "Boosted Regression Trees" or a == "Random Forest"):
-                                        st.write("Hyperparameter-tuning settings summary:")
+                                        st.write("Hyperparameter tuning settings summary:")
                                         if do_hypTune == "No":
                                             st.write("- ", do_hypTune_no)
                                             st.write("")
@@ -4115,11 +4115,11 @@ def app():
                     st.write("")
             
             #--------------------------------------------------------------------------------------
-            # HYPERPARAMETER-TUNING OUTPUT
+            # HYPERPARAMETER TUNING OUTPUT
 
             if any(a for a in sb_ML_alg if a == "Random Forest") or any(a for a in sb_ML_alg if a == "Boosted Regression Trees") or any(a for a in sb_ML_alg if a == "Artificial Neural Networks"):
                 if do_hypTune == "Yes":
-                    hype_title = "Hyperparameter-tuning output"
+                    hype_title = "Hyperparameter tuning output"
                 if do_hypTune != "Yes":
                     hype_title = "Hyperparameter output"
                 hype_output = st.expander(hype_title, expanded = False)
@@ -4231,10 +4231,10 @@ def app():
                     excel_file = output.getvalue()
                     b64 = base64.b64encode(excel_file)
                     if do_hypTune == "Yes":
-                        dl_file_name = "Hyperparameter-tuning output__" + df_name + ".xlsx"
+                        dl_file_name = "Hyperparameter_tuning output__" + df_name + ".xlsx"
                         st.markdown(
                             f"""
-                        <a href="data:file/excel_file;base64,{b64.decode()}" id="button_dl" download="{dl_file_name}">Download hyperparameter-tuning output</a>
+                        <a href="data:file/excel_file;base64,{b64.decode()}" id="button_dl" download="{dl_file_name}">Download hyperparameter tuning output</a>
                         """,
                         unsafe_allow_html=True)
                     if do_hypTune != "Yes":
@@ -4467,22 +4467,22 @@ def app():
                                 # Depending on algorithm selection different hyperparameter settings are shown
                                 if any(a for a in sb_ML_alg if a == "Random Forest") or any(a for a in sb_ML_alg if a == "Artificial Neural Networks"):
                                     # General settings
-                                    st.markdown("**Hyperparameter-tuning settings**")
-                                    do_hypTune = st.selectbox("Use hyperparameter-tuning", ["No", "Yes"], on_change=in_wid_change)
+                                    st.markdown("**Hyperparameter tuning settings**")
+                                    do_hypTune = st.selectbox("Use hyperparameter tuning", ["No", "Yes"], on_change=in_wid_change)
                                 
                                     # Save hyperparameter values for all algorithms
                                     hyPara_values = {}
                                     
-                                    # No hyperparameter-tuning
+                                    # No hyperparameter tuning
                                     if do_hypTune == "No":
                                         do_hypTune_no = "Default hyperparameter values are used!"
 
-                                    # Hyperparameter-tuning 
+                                    # Hyperparameter tuning 
                                     elif do_hypTune == "Yes":
-                                        st.warning("WARNING: Hyperparameter-tuning can take a lot of time! For tips, please [contact us](mailto:staty@quant-works.de?subject=Staty-App).")
+                                        st.warning("WARNING: Hyperparameter tuning can take a lot of time! For tips, please [contact us](mailto:staty@quant-works.de?subject=Staty-App).")
                                         
                                         # Further general settings
-                                        hypTune_method = st.selectbox("Hyperparameter-search method", ["random grid-search", "grid-search"], on_change=in_wid_change)
+                                        hypTune_method = st.selectbox("Hyperparameter search method", ["random grid-search", "grid-search"], on_change=in_wid_change)
                                         col1, col2 = st.columns(2)
                                         with col1:
                                             hypTune_nCV = st.slider("Select number for n-fold cross-validation", 2, 10, 5, on_change=in_wid_change)
@@ -4921,7 +4921,7 @@ def app():
 
                                     # Hyperparameter settings summary
                                     if any(a for a in sb_ML_alg if a == "Artificial Neural Networks" or a == "Boosted Regression Trees" or a == "Random Forest"):
-                                        st.write("Hyperparameter-tuning settings summary:")
+                                        st.write("Hyperparameter tuning settings summary:")
                                         if do_hypTune == "No":
                                             st.write("- ", do_hypTune_no)
                                             st.write("")
@@ -5665,11 +5665,11 @@ def app():
                     st.write("")
             
             #--------------------------------------------------------------------------------------
-            # HYPERPARAMETER-TUNING OUTPUT
+            # HYPERPARAMETER TUNING OUTPUT
 
             if any(a for a in sb_ML_alg if a == "Random Forest") or any(a for a in sb_ML_alg if a == "Boosted Regression Trees") or any(a for a in sb_ML_alg if a == "Artificial Neural Networks"):
                 if do_hypTune == "Yes":
-                    hype_title = "Hyperparameter-tuning output"
+                    hype_title = "Hyperparameter tuning output"
                 if do_hypTune != "Yes":
                     hype_title = "Hyperparameter output"
                 hype_output = st.expander(hype_title, expanded = False)
@@ -5781,10 +5781,10 @@ def app():
                     excel_file = output.getvalue()
                     b64 = base64.b64encode(excel_file)
                     if do_hypTune == "Yes":
-                        dl_file_name = "Hyperparameter-tuning output__" + df_name + ".xlsx"
+                        dl_file_name = "Hyperparameter_tuning output__" + df_name + ".xlsx"
                         st.markdown(
                             f"""
-                        <a href="data:file/excel_file;base64,{b64.decode()}" id="button_dl" download="{dl_file_name}">Download hyperparameter-tuning output</a>
+                        <a href="data:file/excel_file;base64,{b64.decode()}" id="button_dl" download="{dl_file_name}">Download hyperparameter tuning output</a>
                         """,
                         unsafe_allow_html=True)
                     if do_hypTune != "Yes":
@@ -6345,7 +6345,7 @@ def app():
                     )
                 with cluster_col2:
                     cluster_automatic = st.selectbox(
-                        "Automatic parameterisation?", ["Yes", "No"],
+                        "Automatic hyperparameter tuning?", ["Yes", "No"],
                         key="clustering_automatic", on_change=in_wid_change,
                     )
  

@@ -4026,8 +4026,8 @@ def _fit_kmeans(X, automatic, parameters, max_clusters, random_state):
  
     model = KMeans(n_clusters=chosen_k, n_init=20, random_state=random_state)
     labels = model.fit_predict(X) + 1
-    return labels, {"n_clusters": chosen_k, "inertia": float(model.inertia_)}, tuning, model
- 
+    #return labels, {"n_clusters": chosen_k, "inertia ()": float(model.inertia_)}, tuning, model
+    return labels, {"n_clusters": chosen_k}, tuning, model
  
 #--------------------------------------------------------
 # Hierarchical clustering and automatic parameter selection
@@ -4075,7 +4075,7 @@ def _fit_hierarchical(X, automatic, parameters, max_clusters):
         #tuning = pd.DataFrame()
  
     labels = _fit_agglomerative(X, chosen_k, chosen_method) + 1
-    return labels, {"linkage": chosen_method, "n_clusters": chosen_k}, tuning
+    return labels, {"n_clusters": chosen_k, "linkage": chosen_method}, tuning
  
  
 #--------------------------------------------------------
@@ -4395,14 +4395,17 @@ def run_clustering(
                 labels, params, tuning, model = _fit_kmeans(
                     X, automatic, parameters, max_clusters, random_state
                 )
+                
             elif method == "Hierarchical clustering":
                 labels, params, tuning = _fit_hierarchical(
                     X, automatic, parameters, max_clusters
                 )
                 model = None
+                
             else:
                 labels, params, tuning = _fit_dbscan(X, automatic, parameters)
                 model = None
+                
  
         # Largest cluster = 1, next = 2, ...; noise stays -1.
         labels = _relabel_by_size(labels)
